@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Computing Room, Est. 1843</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f5f0e8;--bg2:#ede5d4;--bg3:#e0d5c0;
+  --ink:#1a0f05;--ink2:#6a5040;--ink3:#a89070;
+  --wood:#8b6040;--wood2:#5a3820;--brass:#c8a030;
+  --paper:#fffef0;--paper2:#f5f0e0;
+  --red:#8b2010;--red-bg:#fdf0ee;--red-border:#d4a090;
+  --blue:#1a2a6a;--blue-bg:#eef2fc;--blue-border:#9aaedc;
+  --green:#1a4a1a;--green-bg:#eef5ee;--green-border:#9aca9a;
+  --amber:#7a4a00;--amber-bg:#fef8ee;--amber-border:#d4b060;
+}
+html,body{min-height:100vh;background:var(--bg);font-family:'Courier Prime',monospace;color:var(--ink);}
+body{padding:20px;max-width:940px;margin:0 auto;}
+
+h1{font-family:'Special Elite',serif;font-size:22px;letter-spacing:0.08em;color:var(--ink);margin-bottom:2px;}
+.subtitle{font-size:11px;color:var(--ink2);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:18px;}
+
+.top-row{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px;}
+.problem-card{background:var(--bg2);border:1.5px solid var(--wood);border-radius:4px;padding:10px 16px;}
+.problem-card .lbl{font-size:10px;color:var(--ink2);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:3px;}
+.problem-num{font-size:24px;font-weight:700;color:var(--ink);}
+.stats-row{display:flex;gap:8px;flex-wrap:wrap;flex:1;}
+.stat{background:var(--bg2);border:1px solid var(--bg3);border-radius:4px;padding:7px 12px;min-width:72px;}
+.stat .lbl{font-size:10px;color:var(--ink2);text-transform:uppercase;letter-spacing:0.06em;}
+.stat .val{font-size:20px;font-weight:700;color:var(--ink);}
+.stat.bad .val{color:var(--red);}
+.stat.good .val{color:var(--green);}
+
+.ctrl-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+button{padding:8px 18px;font-family:'Courier Prime',monospace;font-size:13px;background:var(--wood2);color:var(--brass);border:1.5px solid var(--brass);border-radius:3px;cursor:pointer;transition:all 0.12s;letter-spacing:0.04em;}
+button:hover:not(:disabled){background:var(--wood);}
+button:disabled{opacity:0.35;cursor:not-allowed;}
+button.sec{background:var(--bg2);color:var(--ink);border-color:var(--wood);font-size:12px;padding:7px 14px;}
+button.sec:hover:not(:disabled){background:var(--bg3);}
+.speed-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);}
+.speed-row input{accent-color:var(--wood);}
+
+.room{background:var(--paper);border:2px solid var(--wood);border-radius:6px;padding:16px;position:relative;}
+.room-header{font-family:'Special Elite',serif;font-size:11px;color:var(--ink3);letter-spacing:0.14em;text-transform:uppercase;margin-bottom:14px;border-bottom:1px solid var(--bg3);padding-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+
+/* ── HUNT MODE BANNER ── */
+.hunt-banner{
+  display:none;background:var(--amber-bg);border:1.5px solid var(--amber-border);
+  border-radius:4px;padding:10px 14px;margin-bottom:14px;
+}
+.hunt-banner.active{display:block;}
+.hunt-title{font-family:'Special Elite',serif;font-size:13px;color:var(--amber);letter-spacing:0.06em;margin-bottom:3px;}
+.hunt-desc{font-size:12px;color:var(--ink2);line-height:1.5;}
+.hunt-desc strong{color:var(--red);font-weight:700;}
+.hunt-attempts{font-size:11px;color:var(--ink3);margin-top:4px;font-style:italic;}
+
+.workers-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.wcard{
+  background:var(--paper2);border:1px solid var(--bg3);border-radius:4px;
+  padding:9px 11px;position:relative;min-height:110px;transition:all 0.2s;
+}
+.wcard.working{border-color:var(--blue-border);background:var(--blue-bg);}
+.wcard.done{border-color:var(--green-border);background:var(--green-bg);}
+.wcard.suspect{
+  border-color:var(--amber-border);background:var(--amber-bg);
+  cursor:pointer;
+}
+.wcard.suspect:hover{border-color:var(--amber);box-shadow:0 0 0 2px rgba(200,160,48,0.2);}
+.wcard.suspect::after{
+  content:'Click to examine';position:absolute;bottom:7px;right:9px;
+  font-size:9px;color:var(--amber);letter-spacing:0.06em;font-style:italic;
+}
+.wcard.examining{border-color:var(--blue-border);background:var(--blue-bg);cursor:default;}
+.wcard.cleared{border-color:var(--green-border);background:var(--green-bg);}
+.wcard.caught{border-color:var(--red-border);background:var(--red-bg);}
+.wcard.wrong-accusation{border-color:var(--red-border);background:var(--red-bg);}
+.wcard.fired{border-color:var(--red-border);background:var(--red-bg);animation:shake-out 0.5s ease-out;}
+.wcard.new-hire{border-color:var(--green-border);background:var(--green-bg);animation:arrive 0.6s ease-out;}
+@keyframes shake-out{0%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}100%{transform:translateX(0)}}
+@keyframes arrive{0%{opacity:0;transform:translateY(-10px) scale(0.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+.fired-badge{display:inline-block;background:var(--red-bg);color:var(--red);border:0.5px solid var(--red-border);border-radius:3px;font-size:9px;padding:1px 5px;margin-left:4px;letter-spacing:0.04em;vertical-align:middle;}
+.new-badge{display:inline-block;background:var(--green-bg);color:var(--green);border:0.5px solid var(--green-border);border-radius:3px;font-size:9px;padding:1px 5px;margin-left:4px;letter-spacing:0.04em;vertical-align:middle;}
+
+.dismissed-log{margin-top:10px;padding:8px 12px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:4px;font-size:11px;color:var(--red);display:none;}
+.dismissed-log.has-entries{display:block;}
+.dismissed-title{font-family:'Special Elite',serif;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;color:var(--red);}
+.dismissed-list{color:var(--ink2);line-height:1.7;}
+
+.wname{font-family:'Special Elite',serif;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:1px;}
+.wtask{font-size:10px;color:var(--ink2);margin-bottom:6px;letter-spacing:0.02em;}
+.wslip{font-size:14px;font-weight:700;color:var(--ink);min-height:20px;}
+.wslip.err{color:var(--red);}
+.wslip.carry{color:var(--blue);}
+.wslip.hidden{color:var(--ink3);font-style:italic;font-size:12px;font-weight:400;}
+.wstatus{font-size:10px;color:var(--ink2);margin-top:3px;font-style:italic;min-height:13px;}
+.wcard.working .wstatus{color:var(--blue);}
+.wcard.cleared .wstatus{color:var(--green);}
+.wcard.caught .wstatus{color:var(--red);}
+.wcard.suspect .wstatus{color:var(--amber);}
+
+.pencil{position:absolute;top:8px;right:9px;font-size:14px;opacity:0;transition:opacity 0.2s;}
+.wcard.working .pencil{opacity:1;animation:pw 0.5s ease-in-out infinite;}
+@keyframes pw{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+
+/* slip inspection panel */
+.slip-inspect{
+  display:none;background:var(--paper);border:1.5px solid var(--wood);
+  border-radius:4px;padding:12px 14px;margin-top:8px;
+}
+.slip-inspect.open{display:block;}
+.inspect-title{font-family:'Special Elite',serif;font-size:11px;color:var(--ink2);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;}
+.inspect-row{display:flex;gap:8px;align-items:baseline;margin-bottom:5px;font-size:13px;}
+.inspect-label{color:var(--ink2);font-size:11px;min-width:90px;}
+.inspect-val{font-weight:700;color:var(--ink);}
+.inspect-val.suspicious{color:var(--red);}
+.inspect-btns{display:flex;gap:8px;margin-top:10px;}
+.btn-accuse{background:var(--red-bg);color:var(--red);border-color:var(--red-border);font-size:12px;padding:6px 14px;}
+.btn-accuse:hover:not(:disabled){background:#f5e0de;}
+.btn-clear{background:var(--green-bg);color:var(--green);border-color:var(--green-border);font-size:12px;padding:6px 14px;}
+.btn-clear:hover:not(:disabled){background:#e0f0e0;}
+
+.divider{font-size:10px;color:var(--ink3);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;}
+.slip-track{display:flex;gap:5px;flex-wrap:wrap;min-height:32px;margin-bottom:12px;align-items:center;}
+.slip{background:var(--paper);border:1px solid #c8b898;border-radius:2px;padding:3px 8px;font-size:12px;font-weight:700;color:var(--ink);transform:rotate(-1.5deg);white-space:nowrap;}
+.slip.err-slip{background:#fff0f0;border-color:var(--red-border);color:var(--red);transform:rotate(2deg);}
+.slip.new{animation:fly 0.5s ease-out;}
+@keyframes fly{0%{transform:translateY(-14px) rotate(8deg) scale(1.08);opacity:0}100%{transform:rotate(-1.5deg);opacity:1}}
+
+.output-area{border-top:1px solid var(--bg3);padding-top:10px;}
+.output-val{font-size:28px;font-weight:700;color:var(--ink);letter-spacing:0.04em;display:inline;}
+.output-val.wrong{color:var(--red);}
+.output-note{font-size:12px;color:var(--ink2);font-style:italic;margin-top:3px;}
+
+/* verdict screen */
+.verdict{
+  display:none;margin-top:14px;padding:14px 16px;border-radius:6px;
+  border:2px solid var(--bg3);
+}
+.verdict.correct-verdict{border-color:var(--green-border);background:var(--green-bg);}
+.verdict.wrong-verdict{border-color:var(--red-border);background:var(--red-bg);}
+.verdict-title{font-family:'Special Elite',serif;font-size:16px;margin-bottom:6px;}
+.verdict.correct-verdict .verdict-title{color:var(--green);}
+.verdict.wrong-verdict .verdict-title{color:var(--red);}
+.verdict-body{font-size:13px;color:var(--ink2);line-height:1.6;}
+
+.log{margin-top:14px;max-height:120px;overflow-y:auto;background:var(--bg2);border:1px solid var(--bg3);border-radius:4px;padding:8px 10px;}
+.log-line{font-size:11px;color:var(--ink2);padding:1.5px 0;border-bottom:0.5px solid var(--bg3);}
+.log-line.err{color:var(--red);}
+.log-line.ok{color:var(--green);}
+.log-line.hunt{color:var(--amber);}
+.log-line:last-child{border-bottom:none;}
+
+@media(max-width:600px){.workers-grid{grid-template-columns:1fr 1fr;}.stats-row{gap:6px;}}
+</style>
+</head>
+<body>
+
+<h1>The Computing Room</h1>
+<div class="subtitle">The Error Hunt &nbsp;·&nbsp; Est. 1843 &nbsp;·&nbsp; After Adam Smith &amp; David Gier</div>
+
+<div class="top-row">
+  <div class="problem-card">
+    <div class="lbl">Problem</div>
+    <div class="problem-num" id="prob-display">247 × 138</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat"><div class="lbl">Problems</div><div class="val" id="s-done">0</div></div>
+    <div class="stat good"><div class="lbl">Solved</div><div class="val" id="s-solved">0</div></div>
+    <div class="stat bad"><div class="lbl">Failed</div><div class="val" id="s-failed">0</div></div>
+    <div class="stat"><div class="lbl">Attempts</div><div class="val" id="s-att">—</div></div>
+  </div>
+</div>
+
+<div class="ctrl-row">
+  <button id="go-btn" onclick="startCalc()">Send in a problem</button>
+  <button class="sec" onclick="newNumbers()" id="new-btn">New numbers</button>
+  <div class="speed-row">
+    <span>Speed</span>
+    <input type="range" id="speed" min="1" max="5" value="3" step="1" oninput="updateSpeedLabel()">
+    <span id="speed-lbl">normal</span>
+  </div>
+</div>
+
+<div class="room">
+  <div class="room-header">
+    <span>Workers at their stations</span>
+    <span id="phase-label" style="font-size:10px;color:var(--ink3);font-style:italic;letter-spacing:0.06em;">idle</span>
+  </div>
+
+  <div class="hunt-banner" id="hunt-banner">
+    <div class="hunt-title">Error detected in the ledger — find the culprit</div>
+    <div class="hunt-desc">
+      The ledger reads <strong id="h-wrong">—</strong> but the true answer is <strong id="h-correct">—</strong>.
+      Someone along the chain made a mistake. Click each worker to examine their slip.
+      Accuse the one whose work is wrong. You have <strong id="h-attempts">3</strong> attempts.
+    </div>
+    <div class="hunt-attempts" id="h-att-txt"></div>
+  </div>
+
+  <div class="workers-grid" id="workers-grid"></div>
+
+  <div id="inspect-panel" class="slip-inspect">
+    <div class="inspect-title" id="inspect-title">Examining slip</div>
+    <div id="inspect-body"></div>
+    <div class="inspect-btns">
+      <button class="btn-accuse" id="btn-accuse" onclick="accuseWorker()">Accuse this worker</button>
+      <button class="btn-clear" id="btn-clear-w" onclick="clearWorker()">Clear — not guilty</button>
+    </div>
+  </div>
+
+  <div class="divider" style="margin-top:10px;">Slips passing between workers</div>
+  <div class="slip-track" id="slip-track"></div>
+  <div class="output-area">
+    <div class="divider">Ledger entry</div>
+    <div class="output-val" id="out-val">—</div>
+    <div class="output-note" id="out-note"></div>
+  </div>
+</div>
+
+<div class="verdict" id="verdict">
+  <div class="verdict-title" id="v-title"></div>
+  <div class="verdict-body" id="v-body"></div>
+</div>
+
+<div class="log" id="log"></div>
+<div class="dismissed-log" id="dismissed-log">
+  <div class="dismissed-title">Dismissed workers</div>
+  <div class="dismissed-list" id="dismissed-list"></div>
+</div>
+
+<script>
+const WORKERS=[
+  {id:'decomposer', name:'T. Babbage',    task:'Decompose the problem',      role:'decomposer'},
+  {id:'mult1',      name:'A. Lovelace',   task:'Multiply by ones digit',     role:'mult'},
+  {id:'mult2',      name:'C. Menabrea',   task:'Multiply by tens digit',     role:'mult'},
+  {id:'mult3',      name:'J. Herschel',   task:'Multiply by hundreds digit', role:'mult'},
+  {id:'carrier',    name:'G. Peacock',    task:'Sum partials & carry tens',  role:'carry'},
+  {id:'ledger',     name:'C. Wheatstone', task:'Write to ledger',            role:'ledger'},
+];
+
+// Pool of replacement workers — hired when someone is fired
+const REPLACEMENT_POOL = [
+  'E. Chambers','W. Froude','F. Nightingale','J. Clerk Maxwell','G. Stokes',
+  'M. Somerville','J. Sylvester','A. De Morgan','G. Boole','W. Hamilton',
+  'H. Cayley','J. Adams','U. Le Verrier','W. Whewell','R. Owen',
+  'C. Darwin','T. Huxley','J. Tyndall','W. Thomson','J. Rankine',
+  'S. Jevons','F. Galton','K. Pearson','C. Sanders','H. Venn',
+  'R. Clifford','E. Abbott','B. Stewart','P. Tait','H. Lamb',
+];
+let replacementIdx=0;
+let dismissedWorkers=[]; // {name, task, reason}
+// Current live name for each worker slot (can change after firing)
+let workerNames={};
+WORKERS.forEach(w=>{ workerNames[w.id]=w.name; });
+
+const BASE_RATES={decomposer:0.05,mult:0.16,carry:0.22,ledger:0.07};
+const SPD_LABELS=['very slow','slow','normal','fast','very fast'];
+const SPD_MS=[1800,1050,600,300,150];
+
+let numA=247,numB=138;
+let calcCount=0,solvedCount=0,failedCount=0;
+let busy=false;
+
+// Hunt state
+let huntMode=false;
+let culpritId=null;
+let workerStates={};  // id -> {slip, trueVal, reportedVal, isError, examined, cleared}
+let attemptsLeft=3;
+let currentInspect=null;
+let totalAttempts=0,totalHunts=0;
+
+function getSpd(){return SPD_MS[+document.getElementById('speed').value-1];}
+function sl(ms){return new Promise(r=>setTimeout(r,ms));}
+function updateSpeedLabel(){document.getElementById('speed-lbl').textContent=SPD_LABELS[+document.getElementById('speed').value-1];}
+function makeError(role){return Math.random()<(BASE_RATES[role]||0.1);}
+
+function setPhase(txt){document.getElementById('phase-label').textContent=txt;}
+
+function updateStats(){
+  document.getElementById('s-done').textContent=calcCount;
+  document.getElementById('s-solved').textContent=solvedCount;
+  document.getElementById('s-failed').textContent=failedCount;
+  const avg=totalHunts>0?Math.round(totalAttempts/totalHunts*10)/10:'—';
+  document.getElementById('s-att').textContent=avg;
+}
+
+function newNumbers(){
+  if(busy||huntMode)return;
+  numA=Math.floor(Math.random()*700)+100;
+  numB=Math.floor(Math.random()*700)+100;
+  document.getElementById('prob-display').textContent=numA+' × '+numB;
+  document.getElementById('out-val').textContent='—';
+  document.getElementById('out-val').className='output-val';
+  document.getElementById('out-note').textContent='';
+  document.getElementById('slip-track').innerHTML='';
+  hideVerdict();
+  renderWorkers({});
+}
+
+function addSlip(txt,isErr){
+  const track=document.getElementById('slip-track');
+  const el=document.createElement('div');
+  el.className='slip new'+(isErr?' err-slip':'');
+  el.textContent=txt;
+  track.appendChild(el);
+  if(track.children.length>14) track.removeChild(track.firstChild);
+}
+
+function addLog(txt,cls=''){
+  const logEl=document.getElementById('log');
+  const el=document.createElement('div');
+  el.className='log-line'+(cls?' '+cls:'');
+  const d=new Date();
+  const t=`${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}:${d.getSeconds().toString().padStart(2,'0')}`;
+  el.textContent=`[${t}] ${txt}`;
+  logEl.prepend(el);
+  if(logEl.children.length>60) logEl.removeChild(logEl.lastChild);
+}
+
+function renderWorkers(states){
+  const g=document.getElementById('workers-grid');
+  g.innerHTML='';
+  WORKERS.forEach(w=>{
+    const s=states[w.id]||{};
+    let cls='wcard';
+    if(s.working) cls+=' working';
+    else if(s.done) cls+=' done';
+    else if(s.suspect) cls+=' suspect';
+    else if(s.examining) cls+=' examining';
+    else if(s.cleared) cls+=' cleared';
+    else if(s.caught) cls+=' caught';
+    else if(s.fired) cls+=' fired';
+    else if(s.newHire) cls+=' new-hire';
+    else if(s.wrongAcc) cls+=' wrong-accusation';
+    const card=document.createElement('div');
+    card.className=cls;
+    card.id='wc-'+w.id;
+    if(s.suspect && huntMode){ card.onclick=()=>examineWorker(w.id); }
+    const slipCls=s.slipHidden?'hidden':s.slipErr?'err':s.slipCarry?'carry':'';
+    const displayName=workerNames[w.id]||w.name;
+    const badge=s.fired?'<span class="fired-badge">dismissed</span>':s.newHire?'<span class="new-badge">new hire</span>':'';
+    card.innerHTML=`<div class="pencil">✏</div>
+      <div class="wname">${displayName}${badge}</div>
+      <div class="wtask">${w.task}</div>
+      <div class="wslip ${slipCls}" id="ws-${w.id}">${s.slipHidden?'(slip sealed — click to examine)':s.slip||''}</div>
+      <div class="wstatus" id="wst-${w.id}">${s.status||'idle'}</div>`;
+    g.appendChild(card);
+  });
+}
+
+async function fireAndReplace(id, firedName, task, reason, attLeft){
+  // Show fired state
+  const card=document.getElementById('wc-'+id);
+  if(card){
+    card.className='wcard fired';
+    document.getElementById('wst-'+id).textContent='DISMISSED — collecting belongings...';
+  }
+  // Record dismissal
+  dismissedWorkers.push({name:firedName,task,reason});
+  updateDismissedLog();
+  addLog(`${firedName} has been dismissed. Reason: ${reason}.`,'err');
+  await sl(1400);
+
+  // Assign replacement
+  const newName=REPLACEMENT_POOL[replacementIdx%REPLACEMENT_POOL.length];
+  replacementIdx++;
+  workerNames[id]=newName;
+
+  // Show new hire arriving
+  if(card){
+    card.className='wcard new-hire';
+    const nameEl=document.getElementById('wc-'+id)?.querySelector('.wname');
+    if(nameEl) nameEl.innerHTML=`${newName}<span class="new-badge">new hire</span>`;
+    document.getElementById('wst-'+id).textContent='just arrived — settling in...';
+    document.getElementById('ws-'+id).textContent='';
+  }
+  addLog(`${newName} hired to replace ${firedName} at: ${task}.`,'ok');
+  await sl(1000);
+
+  // Show verdict after replacement is shown
+  showVerdict(true, {name:firedName}, workerStates[id], attLeft, newName);
+  document.getElementById('go-btn').disabled=false;
+  document.getElementById('new-btn').disabled=false;
+}
+
+function updateDismissedLog(){
+  const el=document.getElementById('dismissed-log');
+  const list=document.getElementById('dismissed-list');
+  if(dismissedWorkers.length===0){ el.classList.remove('has-entries'); return; }
+  el.classList.add('has-entries');
+  list.innerHTML=dismissedWorkers.map(d=>`${d.name} <span style="color:var(--ink3);font-size:10px;">(${d.task})</span>`).join(' · ');
+}
+
+function setW(id,s){
+  const card=document.getElementById('wc-'+id);
+  if(!card) return;
+  let cls='wcard';
+  if(s.working) cls+=' working';
+  else if(s.done) cls+=' done';
+  else if(s.suspect) cls+=' suspect';
+  else if(s.examining) cls+=' examining';
+  else if(s.cleared) cls+=' cleared';
+  else if(s.caught) cls+=' caught';
+  else if(s.fired) cls+=' fired';
+  else if(s.newHire) cls+=' new-hire';
+  else if(s.wrongAcc) cls+=' wrong-accusation';
+  card.className=cls;
+  card.onclick=(s.suspect&&huntMode)?()=>examineWorker(id):null;
+  // Update name badge if needed
+  const nameEl=card.querySelector('.wname');
+  if(nameEl){
+    const badge=s.fired?'<span class="fired-badge">dismissed</span>':s.newHire?'<span class="new-badge">new hire</span>':'';
+    nameEl.innerHTML=(workerNames[id]||WORKERS.find(w=>w.id===id).name)+badge;
+  }
+  const slipEl=document.getElementById('ws-'+id);
+  const statusEl=document.getElementById('wst-'+id);
+  if(slipEl){
+    slipEl.textContent=s.slipHidden?'(slip sealed — click to examine)':s.slip||'';
+    slipEl.className='wslip '+(s.slipHidden?'hidden':s.slipErr?'err':s.slipCarry?'carry':'');
+  }
+  if(statusEl) statusEl.textContent=s.status||'idle';
+}
+
+function enterHuntMode(wrongVal,correctVal,culprit){
+  huntMode=true;
+  culpritId=culprit;
+  attemptsLeft=3;
+  currentInspect=null;
+  totalHunts++;
+  setPhase('error hunt — examine workers');
+  document.getElementById('hunt-banner').classList.add('active');
+  document.getElementById('h-wrong').textContent=wrongVal.toLocaleString();
+  document.getElementById('h-correct').textContent=correctVal.toLocaleString();
+  document.getElementById('h-attempts').textContent=attemptsLeft;
+  document.getElementById('h-att-txt').textContent='';
+  document.getElementById('go-btn').disabled=true;
+  document.getElementById('new-btn').disabled=true;
+  hideVerdict();
+  closeInspect();
+  addLog(`ERROR HUNT: ledger says ${wrongVal.toLocaleString()}, correct is ${correctVal.toLocaleString()}. Find the culprit.`,'hunt');
+
+  // Set all workers to "suspect" with sealed slips
+  WORKERS.forEach(w=>{
+    const ws=workerStates[w.id];
+    if(!ws||ws.skipped) return;
+    setW(w.id,{suspect:true,slipHidden:true,slip:'',status:'under suspicion'});
+  });
+}
+
+function examineWorker(id){
+  if(!huntMode||attemptsLeft<=0) return;
+  const ws=workerStates[id];
+  if(!ws||ws.skipped) return;
+  if(ws.cleared||ws.caught) return;
+  currentInspect=id;
+
+  WORKERS.forEach(w=>{
+    const s=workerStates[w.id];
+    if(!s||s.skipped) return;
+    if(w.id===id){
+      setW(w.id,{examining:true,slip:ws.reportedVal,slipErr:ws.isError,status:'being examined...'});
+    } else if(!s.cleared&&!s.caught){
+      setW(w.id,{suspect:true,slipHidden:true,status:'under suspicion'});
+    }
+  });
+
+  const panel=document.getElementById('inspect-panel');
+  panel.classList.add('open');
+  const worker=WORKERS.find(w=>w.id===id);
+  const displayName=workerNames[id]||worker.name;
+  document.getElementById('inspect-title').textContent=`Examining: ${displayName} — ${worker.task}`;
+
+  const body=document.getElementById('inspect-body');
+  const suspicious=ws.isError;
+
+  let html=`<div class="inspect-row">
+    <span class="inspect-label">Received:</span>
+    <span class="inspect-val">${ws.inputDesc||'—'}</span>
+  </div>
+  <div class="inspect-row">
+    <span class="inspect-label">Reported:</span>
+    <span class="inspect-val ${suspicious?'suspicious':''}">${ws.reportedVal}${suspicious?' ← suspicious':''}</span>
+  </div>
+  <div class="inspect-row">
+    <span class="inspect-label">Working shown:</span>
+    <span class="inspect-val" style="font-size:12px;font-style:italic;color:var(--ink2)">${ws.workingNote||'—'}</span>
+  </div>`;
+  body.innerHTML=html;
+
+  document.getElementById('btn-accuse').disabled=false;
+  document.getElementById('btn-clear-w').disabled=false;
+  addLog(`Examining ${displayName}'s slip (${worker.task})`,'hunt');
+}
+
+function accuseWorker(){
+  if(!currentInspect||!huntMode) return;
+  const id=currentInspect;
+  const worker=WORKERS.find(w=>w.id===id);
+  const firedName=workerNames[id]||worker.name;
+  totalAttempts++;
+  attemptsLeft--;
+  document.getElementById('h-attempts').textContent=attemptsLeft;
+  closeInspect();
+
+  if(id===culpritId){
+    const ws=workerStates[id];
+    huntMode=false;
+    solvedCount++;
+    updateStats();
+    setPhase('culprit found — dismissing worker');
+    document.getElementById('hunt-banner').classList.remove('active');
+    addLog(`CORRECT: ${firedName} was the culprit.`,'ok');
+    // Fire and replace — async, re-enables buttons when done
+    fireAndReplace(id, firedName, worker.task, `error in ${worker.task}`, attemptsLeft);
+  } else {
+    setW(id,{wrongAcc:true,slip:workerStates[id].reportedVal,status:'wrongly accused — innocent'});
+    addLog(`WRONG: ${firedName} is innocent.`,'err');
+    document.getElementById('h-att-txt').textContent=`Wrong accusation. ${attemptsLeft} attempt${attemptsLeft!==1?'s':''} remaining.`;
+    if(attemptsLeft<=0){
+      huntFailed();
+    }
+  }
+  updateStats();
+}
+
+function clearWorker(){
+  if(!currentInspect||!huntMode) return;
+  const id=currentInspect;
+  const worker=WORKERS.find(w=>w.id===id);
+  const ws=workerStates[id];
+  setW(id,{cleared:true,slip:ws.reportedVal,slipCarry:!ws.isError,status:'cleared — work verified'});
+  addLog(`${worker.name} cleared.`,'hunt');
+  currentInspect=null;
+  closeInspect();
+
+  if(id===culpritId){
+    // Player cleared the actual culprit — dangerous, costs an attempt
+    attemptsLeft--;
+    document.getElementById('h-attempts').textContent=attemptsLeft;
+    totalAttempts++;
+    document.getElementById('h-att-txt').textContent=`Cleared the wrong person. ${attemptsLeft} attempt${attemptsLeft!==1?'s':''} remaining.`;
+    addLog(`Warning: you may have cleared the wrong person.`,'err');
+    if(attemptsLeft<=0){ huntFailed(); return; }
+  }
+  updateStats();
+}
+
+function huntFailed(){
+  huntMode=false;
+  failedCount++;
+  updateStats();
+  setPhase('hunt failed');
+  document.getElementById('hunt-banner').classList.remove('active');
+  const culpritWorker=WORKERS.find(w=>w.id===culpritId);
+  const ws=workerStates[culpritId];
+  setW(culpritId,{caught:true,slip:ws.reportedVal,slipErr:true,status:'the actual culprit'});
+  addLog(`Hunt failed. The culprit was ${culpritWorker.name}.`,'err');
+  showVerdict(false,culpritWorker,ws,0);
+  document.getElementById('go-btn').disabled=false;
+  document.getElementById('new-btn').disabled=false;
+  closeInspect();
+}
+
+function closeInspect(){
+  document.getElementById('inspect-panel').classList.remove('open');
+  currentInspect=null;
+}
+
+function showVerdict(success,worker,ws,attLeft,replacedBy){
+  const v=document.getElementById('verdict');
+  v.style.display='block';
+  v.className='verdict '+(success?'correct-verdict':'wrong-verdict');
+  const attUsed=3-attLeft;
+  if(success && ws){
+    document.getElementById('v-title').textContent=`${worker.name} dismissed`;
+    document.getElementById('v-body').textContent=`Found in ${attUsed} attempt${attUsed!==1?'s':''}. ${worker.name}'s slip showed ${ws.reportedVal} where the correct value was ${ws.trueVal}. Replaced by ${replacedBy||'a new hire'} — who arrives nervous and untested.`;
+  } else if(success && !ws){
+    document.getElementById('v-title').textContent='No errors this round';
+    document.getElementById('v-body').textContent=`Every worker performed correctly. Send another problem to keep hunting.`;
+  } else {
+    const firedName=workerNames[culpritId]||worker.name;
+    document.getElementById('v-title').textContent=`Hunt failed — ${firedName} escapes`;
+    document.getElementById('v-body').textContent=`You ran out of attempts. ${firedName} (${worker.task}) had written ${ws.reportedVal} instead of ${ws.trueVal}. The error goes to print — and ${firedName} keeps their job.`;
+  }
+}
+
+function hideVerdict(){document.getElementById('verdict').style.display='none';}
+
+async function startCalc(){
+  if(busy||huntMode) return;
+  busy=true;
+  hideVerdict();
+  const btn=document.getElementById('go-btn');
+  btn.disabled=true;
+  document.getElementById('new-btn').disabled=true;
+  const spd=getSpd();
+  const a=numA,b=numB,correct=a*b;
+  calcCount++; updateStats();
+  const digits=String(b).split('').reverse().map(Number);
+  workerStates={};
+  culpritId=null;
+
+  document.getElementById('out-val').textContent='...';
+  document.getElementById('out-val').className='output-val';
+  document.getElementById('out-note').textContent='';
+  document.getElementById('slip-track').innerHTML='';
+  document.getElementById('hunt-banner').classList.remove('active');
+  closeInspect();
+  renderWorkers({});
+  setPhase('calculating...');
+  addLog(`Problem submitted: ${a} × ${b}  (correct: ${correct.toLocaleString()})`);
+  await sl(spd*0.35);
+
+  // Step 1: Decompose
+  setW('decomposer',{working:true,status:'reading problem slip...'});
+  await sl(spd);
+  const deErr=makeError('decomposer');
+  const aRead=deErr?a+(Math.random()<0.5?1:-1)*(Math.floor(Math.random()*3)+1):a;
+  workerStates['decomposer']={
+    reportedVal:aRead,trueVal:a,isError:deErr,examined:false,cleared:false,
+    inputDesc:`input slip: ${a} × ${b}`,
+    workingNote:`read top number as ${aRead}`
+  };
+  if(deErr&&!culpritId) culpritId='decomposer';
+  setW('decomposer',{done:!deErr,slip:String(aRead),slipErr:deErr,status:deErr?`misread ${a} as ${aRead}`:'read correctly ✓'});
+  addSlip(String(aRead),deErr);
+  addLog(`Babbage: read ${a} as ${aRead}`+(deErr?' ← ERROR':''));
+  await sl(spd*0.4);
+
+  // Step 2–4: Multiply
+  const multIds=['mult1','mult2','mult3'];
+  let partials=[];
+  for(let i=0;i<Math.min(digits.length,3);i++){
+    const wid=multIds[i]; const d=digits[i]; const place=Math.pow(10,i);
+    const trueP=aRead*d;
+    const mErr=makeError('mult');
+    const reported=mErr?trueP+Math.round((Math.random()-0.5)*14+3):trueP;
+    const placeLabel=place===1?'units':place===10?'tens':'hundreds';
+    workerStates[wid]={
+      reportedVal:reported,trueVal:trueP,isError:mErr,examined:false,cleared:false,
+      inputDesc:`${aRead} (from Babbage's slip), digit ${d} (${placeLabel})`,
+      workingNote:`${aRead} × ${d} = ${reported}`+(mErr?` (should be ${trueP})`:'')
+    };
+    if(mErr&&!culpritId) culpritId=wid;
+    setW(wid,{working:true,status:`computing ${aRead} × ${d}...`});
+    await sl(spd*0.85);
+    setW(wid,{done:!mErr,slip:String(reported),slipErr:mErr,status:mErr?`wrote ${reported} (correct: ${trueP})`:`${aRead}×${d}=${reported} ✓`});
+    addSlip(`${reported} (${placeLabel})`,mErr);
+    addLog(`${WORKERS.find(w=>w.id===wid).name}: ${aRead}×${d}=${reported}`+(mErr?` ← ERROR`:''));
+    partials.push({val:reported,place});
+    await sl(spd*0.25);
+  }
+  // mark skipped mult workers
+  for(let i=digits.length;i<3;i++){
+    workerStates[multIds[i]]={skipped:true};
+    setW(multIds[i],{slip:'—',status:'no digit assigned'});
+  }
+  await sl(spd*0.4);
+
+  // Step 5: Carry
+  setW('carrier',{working:true,status:'summing partials...'});
+  await sl(spd);
+  const rawSum=partials.reduce((s,p)=>s+p.val*p.place,0);
+  const cErr=makeError('carry');
+  const carried=cErr?rawSum+Math.round((Math.random()-0.5)*20+4):rawSum;
+  workerStates['carrier']={
+    reportedVal:carried,trueVal:rawSum,isError:cErr,examined:false,cleared:false,
+    inputDesc:`partial products: ${partials.map(p=>p.val+'×'+p.place).join(', ')}`,
+    workingNote:`sum of partials = ${carried}`+(cErr?` (should be ${rawSum})`:'')
+  };
+  if(cErr&&!culpritId) culpritId='carrier';
+  setW('carrier',{done:!cErr,slip:carried.toLocaleString(),slipErr:cErr,slipCarry:!cErr,status:cErr?`carry error: wrote ${carried.toLocaleString()}`:`sum = ${carried.toLocaleString()} ✓`});
+  addSlip('Σ='+carried.toLocaleString(),cErr);
+  addLog(`Peacock: sum=${carried.toLocaleString()}`+(cErr?` ← ERROR`:''));
+  await sl(spd*0.4);
+
+  // Step 6: Ledger
+  setW('ledger',{working:true,status:'writing to ledger...'});
+  await sl(spd*0.7);
+  const lErr=makeError('ledger');
+  const finalVal=lErr?carried+Math.round((Math.random()-0.5)*8+2):carried;
+  const isWrong=finalVal!==correct;
+  workerStates['ledger']={
+    reportedVal:finalVal,trueVal:carried,isError:lErr,examined:false,cleared:false,
+    inputDesc:`Peacock's sum slip: ${carried.toLocaleString()}`,
+    workingNote:`copied to ledger as ${finalVal.toLocaleString()}`+(lErr?` (should be ${carried.toLocaleString()})`:'')
+  };
+  if(lErr&&!culpritId) culpritId='ledger';
+  setW('ledger',{done:!isWrong,slip:finalVal.toLocaleString(),slipErr:isWrong,status:isWrong?`wrote ${finalVal.toLocaleString()} — WRONG`:`${finalVal.toLocaleString()} ✓`});
+  addSlip('→ '+finalVal.toLocaleString(),isWrong);
+
+  const outEl=document.getElementById('out-val');
+  outEl.textContent=finalVal.toLocaleString();
+  outEl.className='output-val'+(isWrong?' wrong':'');
+
+  if(isWrong){
+    document.getElementById('out-note').textContent=`INCORRECT — true answer: ${correct.toLocaleString()}  |  error of ${Math.abs(finalVal-correct).toLocaleString()}`;
+    addLog(`LEDGER ERROR: recorded ${finalVal.toLocaleString()}, correct ${correct.toLocaleString()}`,'err');
+    busy=false;
+    await sl(400);
+    enterHuntMode(finalVal,correct,culpritId);
+  } else {
+    document.getElementById('out-note').textContent=`correct ✓  (${a} × ${b} = ${correct.toLocaleString()})`;
+    addLog(`Ledger correct: ${a}×${b}=${correct.toLocaleString()}`,'ok');
+    // no error — no hunt. Just clear for next.
+    solvedCount++;
+    calcCount--;  // don't double count
+    calcCount++;
+    updateStats();
+    setPhase('complete — no errors this round');
+    busy=false;
+    btn.disabled=false;
+    document.getElementById('new-btn').disabled=false;
+    showVerdict(true,{name:'all workers'},null,3);
+    document.getElementById('v-title').textContent='No errors this round';
+    document.getElementById('v-body').textContent=`${a} × ${b} = ${correct.toLocaleString()} — every worker performed correctly. Send another problem to keep hunting.`;
+  }
+  updateStats();
+}
+
+renderWorkers({});
+updateStats();
+updateSpeedLabel();
+</script>
+</body>
+</html>
